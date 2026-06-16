@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  source_postgres:
+    image: postgres:latest
+    container_name: etl_project-source_postgres-1
+    ports:
+      - '5433:5432'
+    networks:
+      - etl_network
+    environment:
+      POSTGRES_DB: source_etl_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: sunandit2018
+    volumes:
+      - ./source_etl_db_init/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  target_postgres:
+    image: postgres:latest
+    ports:
+      - '5434:5432'
+    networks:
+      - etl_network
+    environment:
+      POSTGRES_DB: target_etl_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: sunandit2018
+
+  etl_script:
+    build:
+      context: ./ETL
+      dockerfile: Dockerfile
+    command: ['python', 'etl_script.py']
+    networks:
+      - etl_network
+    depends_on:
+      - source_postgres
+      - target_postgres
+
+networks:
+  etl_network:
+    driver: bridge
